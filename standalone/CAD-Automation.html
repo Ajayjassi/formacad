@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAD Automation</title>
+<style>
+:root{--bg:#141414;--panel:#191919;--soft:#222;--line:#333;--line2:#4a4a4a;--text:#eee;--dim:#b0b0b0;--muted:#8e8e8e;--primary:#e3a700;--done:#00c978;--bad:#ff6b6b;--code:#101010}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.55 Inter,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+.hdr{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.hdr .title{font-weight:600;font-size:12px;margin-right:auto;letter-spacing:.2px}
+.icon{background:none;border:1px solid transparent;border-radius:7px;height:28px;min-width:28px;padding:0 7px;cursor:pointer;color:var(--dim);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.icon:hover{border-color:var(--line);color:var(--text);background:var(--soft)}
+.icon svg{width:15px;height:15px}
+.cad{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:11px;color:var(--dim);cursor:pointer;min-height:26px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--bad)}.dot.on{background:var(--done)}
+select.sel{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:3px 6px;font-size:12px;height:28px}
+#wrap{flex:1;display:flex;min-height:0}
+#side{width:220px;border-right:1px solid var(--line);background:var(--panel);display:none;flex-direction:column}
+#side.open{display:flex}
+#side h4{margin:10px 12px 6px;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+#chats{overflow:auto;flex:1;padding:0 6px 8px}
+.chat{display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:7px;cursor:pointer;color:var(--dim);font-size:12px}
+.chat:hover,.chat.cur{background:var(--soft);color:var(--text)}
+.chat span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat button{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 3px;visibility:hidden}
+.chat:hover button{visibility:visible}
+#col{flex:1;display:flex;flex-direction:column;min-width:0}
+#log{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:14px}
+.u{align-self:flex-end;max-width:92%;display:flex;flex-direction:column;align-items:flex-end}
+.u .b{border:1px solid var(--line);border-radius:20px 20px 6px;background:var(--soft);padding:9px 15px;white-space:pre-wrap;word-break:break-word}
+.u .imgs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;justify-content:flex-end}
+.u .imgs img{height:64px;border-radius:8px;border:1px solid var(--line)}
+.tools{display:flex;gap:10px;font-size:11px;color:var(--muted);margin-top:3px}
+.tools button{background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font-size:11px}
+.tools button:hover{color:var(--text)}
+.a{padding:0 2px;color:#e1e1e1;max-width:100%}
+.a p{margin:0 0 8px}.a ol,.a ul{margin:0 0 8px;padding-left:20px}.a li{margin:3px 0}
+.a code{background:#2a2a2a;border-radius:5px;padding:1px 5px;font:12px Consolas,monospace;color:#f0f0f0}
+.a h4{margin:10px 0 6px;font-size:13px}
+.a pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow:auto;font:12px/1.45 Consolas,monospace}
+.meta{font-size:10.5px;color:var(--muted);margin-top:2px}
+details.act{max-width:calc(100% - 40px)}
+details.act>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:26px;color:var(--dim);font-size:11px;cursor:pointer;width:fit-content}
+details.act>summary::-webkit-details-marker{display:none}
+.chev{transition:transform .15s;color:var(--muted)}details[open]>summary .chev{transform:rotate(90deg)}
+.shimmer{background:linear-gradient(90deg,#8a8a8a 0%,#f2f2f2 50%,#8a8a8a 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 1.6s linear infinite}
+@keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--primary);flex:none;animation:pl 1.2s ease-in-out infinite}.pulse.idle{animation:none;background:#555}
+@keyframes pl{50%{opacity:.35;transform:scale(.8)}}
+.items{border-left:1px solid var(--line);margin:4px 0 0 4px;padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:6px}
+.it{font-size:11.5px;color:var(--dim)}
+.it .h{display:flex;gap:8px;align-items:center}
+.it .h b{font-weight:500;color:#ccc}
+.ok{color:var(--done)}.bad{color:var(--bad)}
+.it details summary{cursor:pointer;color:var(--muted);font-size:11px;list-style:none;margin-top:3px}
+.it details summary::-webkit-details-marker{display:none}
+.it pre{margin:4px 0 0;padding:8px 10px;background:var(--code);border:1px solid var(--line);border-radius:8px;font:11.5px/1.45 Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;color:#d6d6d6}
+.it pre.err{color:#ffb0b0}
+.approve{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line2);background:var(--soft);border-radius:8px;padding:4px 12px;cursor:pointer;font-size:12px}
+.btn:hover{border-color:#666}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#111;font-weight:600}
+.shots{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.shots img{width:190px;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#fff}
+.prog{border:2px solid var(--line2);border-radius:10px;background:var(--panel);padding:16px 18px;max-width:100%}
+.prog h3{display:flex;gap:10px;margin:0 0 10px;font-size:12px;font-weight:700}
+.prog .row{display:flex;gap:12px;align-items:flex-start;padding:4px 0;font-size:11px;line-height:16px}
+.prog .row.pending{color:var(--muted)}
+.prog svg{width:16px;height:16px;flex:none;margin-top:0}
+.spin{animation:r .9s linear infinite;color:var(--primary)}@keyframes r{to{transform:rotate(360deg)}}
+.q{border:1px solid var(--line2);border-radius:10px;background:var(--panel);padding:14px 16px;max-width:calc(100% - 40px)}
+.q h3{margin:0 0 4px;font-size:12px}.q .qt{margin:8px 0 6px;color:#ddd}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin:4px 0;cursor:pointer;font-size:12px}
+.opt.sel{border-color:var(--primary);background:#2a2410}
+.q input[type=text]{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:4px}
+.q .nav{display:flex;gap:8px;margin-top:10px;align-items:center}
+.empty{margin:auto;text-align:center;color:var(--muted);max-width:420px}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
+.sug{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+.sug button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;cursor:pointer;font-size:12px;color:var(--dim)}
+.sug button:hover{color:var(--text);border-color:#555}
+.foot{padding:0 12px 12px}
+.comp{border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.comp:focus-within{border-color:#555}
+.atts{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0}
+.att{position:relative}.att img{height:48px;border-radius:6px;border:1px solid var(--line)}
+.att button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;background:#444;color:#fff;cursor:pointer;font-size:11px;line-height:18px;padding:0}
+textarea#input{display:block;width:100%;min-height:40px;max-height:240px;resize:none;border:0;background:transparent;outline:0;padding:14px 16px 8px;font-size:14px;color:#eee}
+textarea#input::placeholder{color:var(--muted)}
+.bar{display:flex;align-items:center;gap:6px;padding:4px 8px 8px}
+.chip{display:inline-flex;align-items:center;gap:5px;color:var(--dim);font-size:12px;padding:0 6px;height:26px;border-radius:7px;cursor:pointer;max-width:160px}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip:hover{background:var(--soft);color:var(--text)}
+.grow{flex:1}
+#mode{background:none;border:0;color:var(--dim);font-size:12px;cursor:pointer;height:26px}
+#mode option{background:var(--panel)}
+#send{width:28px;height:28px;border-radius:8px;border:0;background:#eee;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#send:disabled{opacity:.4;cursor:default}
+#send svg{width:14px;height:14px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:12px;width:min(560px,94vw);padding:18px 20px}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 4px;font-size:14px}
+dialog label{display:block;margin:12px 0 4px;color:var(--dim);font-size:12px}
+dialog input,dialog select{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.note{color:var(--muted);font-size:11.5px;margin:5px 0 0}
+.grid3{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;align-items:center}
+.grid3 span{color:var(--dim);font-size:12px}
+#markup{width:min(1100px,96vw)}
+.mkwrap{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+#mkCanvas{display:block;max-width:100%;cursor:crosshair;touch-action:none}
+.files{display:flex;flex-direction:column;gap:4px;max-width:calc(100% - 40px)}
+.file{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 12px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#zoom{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;cursor:zoom-out;z-index:9}
+#zoom img{max-width:94vw;max-height:94vh;background:#fff;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <button class="icon" id="sideBtn" title="Conversations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+  <span class="title">CAD Automation</span>
+  <span class="cad" id="cadBadge" title="CAD connection"><span class="dot" id="cdot"></span><span id="ctext">Not connected</span></span>
+  <select class="sel" id="policy" title="Execution policy: what the agent may do to your open documents during a turn">
+    <option value="ask" title="Approve each CAD operation">Ask first</option>
+    <option value="read_only" title="Inspect documents, never edit them">Read only</option>
+    <option value="always" title="Execute without asking">Always allow</option>
+  </select>
+  <button class="icon" id="newBtn" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="icon" id="setBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+<div id="wrap">
+  <aside id="side"><h4>Conversations</h4><div id="chats"></div></aside>
+  <div id="col">
+    <div id="log"></div>
+    <div class="foot">
+      <div class="comp">
+        <div class="atts" id="atts" hidden></div>
+        <textarea id="input" rows="1" placeholder="Ask for anything..." aria-label="Message CAD Automation"></textarea>
+        <div class="bar">
+          <button class="icon" id="attBtn" title="Attach images (photos, sketches, drawings)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+          <input type="file" id="file" accept="image/*" multiple hidden>
+          <button class="icon" id="markBtn" title="Mark up the CAD screen: draw an arrow or a circle on what you mean, then add the picture to your message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+          <span class="chip" id="wdChip" title="Work folder (files are saved here)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="wdName">Work folder</span></span>
+          <span class="grow"></span>
+          <select id="mode" title="Mode: how hard the agent thinks on each message (selects the model)">
+            <option value="low" title="Fastest, for simple changes">Light</option>
+            <option value="medium" title="Fast and capable, for most requests">Medium</option>
+            <option value="high" title="Smarter, for complex parts">High</option>
+            <option value="max" title="The smartest model, for the hardest parts">Max</option>
+          </select>
+          <button id="send" title="Send" aria-label="Send"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="settings">
+  <h3>Settings</h3>
+  <label for="sProv">AI provider</label>
+  <select id="sProv">
+    <option value="openrouter">OpenRouter (Claude and other models)</option>
+    <option value="nvidia">NVIDIA (build.nvidia.com, e.g. Kimi K3.1 Pro)</option>
+  </select>
+  <div id="pNv">
+    <label for="sNvKey">NVIDIA API key</label>
+    <input id="sNvKey" type="password" autocomplete="off" placeholder="nvapi-...  (leave empty to use the key saved on this PC)">
+    <label for="sNvModel">NVIDIA model</label>
+    <input id="sNvModel" placeholder="moonshotai/kimi-k3.1-pro">
+    <p class="note">Kept only in this browser. NVIDIA blocks direct browser calls, so requests go through your CAD Connector to integrate.api.nvidia.com. The Mode menu sets the reasoning effort.</p>
+  </div>
+  <div id="pOr">
+  <label for="sKey">OpenRouter API key</label>
+  <input id="sKey" type="password" autocomplete="off" placeholder="sk-or-v1-...">
+  <p class="note">Kept only in this browser and sent only to openrouter.ai.</p>
+  <label>Models for each mode (any OpenRouter model that supports tools)</label>
+  <div class="grid3">
+    <span>Light</span><select id="mLow"></select>
+    <span>Medium</span><select id="mMedium"></select>
+    <span>High</span><select id="mHigh"></select>
+    <span>Max</span><select id="mMax"></select>
+  </div>
+  </div>
+  <label for="sUrl">CAD Connector address</label>
+  <input id="sUrl" placeholder="http://127.0.0.1:8765">
+  <label for="sTok">Pairing token (shown in the CAD Connector window)</label>
+  <input id="sTok" autocomplete="off">
+  <p class="note" id="sTest"></p>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="sCheck">Test connection</button><span class="grow"></span><button class="btn" id="sCancel">Cancel</button><button class="btn pri" id="sSave">Save</button></div>
+</dialog>
+<div id="zoom"></div>
+<dialog id="markup">
+  <h3>Mark up the CAD screen</h3>
+  <p class="note">Draw an arrow or a circle on what you mean, then add the picture to your message.</p>
+  <div class="mkwrap"><canvas id="mkCanvas"></canvas></div>
+  <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button class="btn" id="mkUndo">Undo</button><button class="btn" id="mkClear">Clear</button><span class="grow"></span><span class="meta" id="mkMsg"></span><button class="btn" id="mkCancel">Cancel</button><button class="btn pri" id="mkAdd">Add to message</button></div>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LS = {get(k,d){try{const v=localStorage.getItem("cadbot."+k);return v==null?d:JSON.parse(v)}catch{return d}}, set(k,v){try{localStorage.setItem("cadbot."+k,JSON.stringify(v))}catch{}}};
+const cfg = Object.assign({key:"", url:"http://127.0.0.1:8765", token:"", policy:"ask", mode:"medium", models:{}, provider:"openrouter", nvKey:"", nvModel:"moonshotai/kimi-k3.1-pro"}, LS.get("cfg",{}));
+const hasKey = () => cfg.provider==="nvidia" ? !!(cfg.nvKey || (cadInfo && (cadInfo.saved_keys||[]).includes("nvidia"))) : !!cfg.key;
+const curModel = () => cfg.provider==="nvidia" ? cfg.nvModel : cfg.models[cfg.mode];
+const EFFORT = {low:"low", medium:"medium", high:"high", max:"high"};
+const MAX_STEPS = 120;
+let modelInfo = {}, cadInfo = null;
+let chats = LS.get("chats", []), chat = null;
+let running = false, abortCtl = null, waiters = [];
+let approval = null, question = null, pendingAtts = [], openIds = new Set(), liveImages = {};
+const SVG = {
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  done:'<svg viewBox="0 0 24 24" class="ok"><circle cx="12" cy="12" r="10" fill="#005b39"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#00c978" stroke-width="2.2"/></svg>',
+  run:'<svg viewBox="0 0 24 24" class="spin" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>',
+  todo:'<svg viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>',
+  chev:'<svg class="chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg>'
+};
+const saveCfg = () => LS.set("cfg", cfg);
+const cadName = () => (cadInfo && cadInfo.cad && cadInfo.cad[0] && cadInfo.cad[0].name) || "CAD";
+
+// ---------------- system prompt ----------------
+function systemPrompt(){
+  const cad = cadInfo && cadInfo.cad && cadInfo.cad.length ? cadInfo.cad.map(c=>`${c.name} ${c.revision||""} (active document: ${c.active_document||"none"})`).join("; ") : "not connected (call connector_status)";
+  const pol = {ask:"ASK FIRST - the user approves each execute_in_cad call. After write_todos, present the design (numbered sections with key dimensions in mm), then end your turn and ask the user to reply 'proceed' (or to switch the execution policy to Always allow). Build once they say proceed.",
+               always:"ALWAYS ALLOW - your CAD code runs without asking. Present the design briefly, call write_todos, then build immediately without waiting.",
+               read_only:"READ ONLY - you may inspect (get_cad_state, capture_cad_views, read-only code) but must not create or modify anything. If asked to build, explain that the user has to switch the execution policy to Ask first or Always allow."}[cfg.policy];
+  return `You are CAD Automation, an autonomous CAD engineer working directly inside the user's CAD software through a local connector. You turn requests like "make a Taj Mahal model" or "design a flange" into real, parametric, well-named 3D models.
+
+CAD software: ${cad}. Work folder: ${cadInfo&&cadInfo.workdir||"WORKDIR"} (Python variable WORKDIR).
+Execution policy: ${pol}
+
+How you work
+1. Understand the request. If something essential is ambiguous (size, units, purpose) and you cannot pick a sensible default, call ask_user with 2-4 concrete options. Otherwise choose sensible real-world proportions and state them.
+2. Design first: describe the model as numbered sections, each with its key dimensions in mm (e.g. "1. Plinth Base: 200 x 200 x 12 mm platform"), and the file name you will save to.
+3. Call write_todos with the high-level tasks (status pending/in_progress/completed). Keep it current: mark a task in_progress when you start it and completed when it is verified. Always include a final "Verify geometry visually with capture_cad_views" task.
+4. Build in small steps with execute_in_cad (one or a few related features per call, under ~80 lines). The Python scope persists between calls.
+5. Read every result. On an error, read the trace, fix the cause and retry; never repeat an identical failing call. After 3 failed attempts on a feature, simplify it and say so.
+6. Review your work with capture_cad_views (isometric plus an orthographic view) after major features and at the end; compare with the design and correct mistakes.
+7. Save the part to WORKDIR with cad.save(...), then reply with a short summary: what was built, the global variables that drive it, the saved path, anything simplified.
+
+SOLIDWORKS helpers (Python object \`cad\`; ALL helper sizes are millimetres):
+  cad.part()                     new part (mm units). Start every new model with this.
+  cad.use_active()               continue on the open document
+  cad.var("W", 200)              global variable "W" = 200 mm (Equations); calling again updates and rebuilds
+  cad.plane("Top Plane", 40, "Plane_Roof", flip=False)   offset reference plane from any plane
+  with cad.sketch("Top Plane", "Sk_Plinth") as s:        sketch on a plane; it closes at the end of the block
+      s.rect(cx, cy, w, h, var_w="W", var_h="D")         centre rectangle; var_* adds dimensions driven by global variables
+      s.circle(cx, cy, d, var="D_drum")
+      s.polygon(cx, cy, sides, d_across_corners, angle_deg=0)
+      s.line(x1, y1, x2, y2);  s.polyline([(x, y), ...], closed=True)
+      s.arc(cx, cy, x1, y1, x2, y2, ccw=True);  s.spline([(x, y), ...])
+      s.centerline(x1, y1, x2, y2)                       axis for a revolve
+  cad.extrude(depth, "Name", both=False, reverse=False, merge=True, var="H")   boss from the last sketch
+  cad.cut(depth, "Name", through_all=False, reverse=False, both=False)
+  cad.revolve("Name", angle_deg=360, cut=False)          last sketch: one centerline + closed profile on ONE side of it
+  cad.fillet_feature_edges("Feature", radius, "Name")
+  cad.features() -> [(name, type)]   cad.mass() -> volume, bounding box (mm)   cad.vars()   cad.view("isometric")
+  cad.save(path)                     .SLDPRT / .step / .stl / .x_t / .pdf by extension
+  cad.drawing(part_path, pdf_path=None)   standard 3-view drawing of a saved part (optionally exported to PDF)
+  cad.assembly(); cad.add_component(path, x, y, z)       new assembly and placed components (mm)
+Coordinates: model +Y is UP. Top Plane sketch (x, y) = model (X, -Z); an extrude from the Top Plane grows upward (+Y).
+Front Plane sketch (x, y) = model (X, Y): elevation profiles, arches, and revolve profiles about a vertical centerline at x = axis.
+Right Plane sketch (x, y) = model (-Z, Y). cad.plane(base, d, ...) is parallel to base, offset d along its normal (Top Plane -> upward), with the same sketch axes.
+Extrudes and blind cuts go along the sketch plane's normal. For a niche or pocket in a side face, sketch on a plane at that face and cut with both=True (or through_all=True for openings); if a cut fails because it removes nothing, retry once with reverse=True.
+For domes and bulbs, revolve a spline or arc profile (onion shape: widen above the drum, then taper to a point) rather than a plain sphere.
+All closed profiles in one sketch go into the same feature; use separate sketches for separate features. Profiles must be closed and not self-intersecting.
+Name every sketch and feature meaningfully (Plinth_Base, Central_Onion_Dome, Minaret_Tower_1...). Make the key sizes global variables and link them (var=...). Use Python loops for repeated items.
+Before calling a raw API method you are not sure about, call search_cad_docs to get its exact signature (the installed SOLIDWORKS version's own type library). To understand a model you did not build in this conversation, start with observe_document.
+Raw API when the helpers are not enough: \`sw\` (SldWorks.Application, pywin32 late binding), \`doc = cad.doc\`. Raw API lengths are METRES. Properties are not called (doc.Extension, doc.SketchManager, doc.FeatureManager); no-argument methods may return their value directly. Use NOTHING for null object arguments. print() what you need to see.
+Never close or exit the CAD software or documents you did not create. If only Inventor is running, use \`inv\` (Inventor.Application, internal units cm).
+If the connector is not connected, tell the user to start CAD Connector and open their CAD software. Never claim you modelled something you did not run.`;
+}
+
+const TOOLS = [
+  {type:"function",function:{name:"write_todos",description:"Create or replace the task list shown to the user as Task Progress. Send the whole list each time.",parameters:{type:"object",properties:{todos:{type:"array",items:{type:"object",properties:{content:{type:"string"},status:{type:"string",enum:["pending","in_progress","completed"]}},required:["content","status"]}}},required:["todos"]}}},
+  {type:"function",function:{name:"ask_user",description:"Ask the user 1-4 short questions with concrete options and wait for the answers.",parameters:{type:"object",properties:{questions:{type:"array",items:{type:"object",properties:{question:{type:"string"},options:{type:"array",items:{type:"string"}},multi_select:{type:"boolean"}},required:["question","options"]}}},required:["questions"]}}},
+  {type:"function",function:{name:"execute_in_cad",description:"Run a Python cell in the CAD connector against the user's running CAD software (cad, sw, inv, doc helpers, WORKDIR, math). Returns stdout, result and errors with trace.",parameters:{type:"object",properties:{purpose:{type:"string",description:"Short description shown to the user, e.g. 'Plinth base and mausoleum body'"},code:{type:"string"},fresh:{type:"boolean",description:"Reset the Python scope before running"}},required:["purpose","code"]}}},
+  {type:"function",function:{name:"get_cad_state",description:"Active document, feature tree, global variables, volume and bounding box.",parameters:{type:"object",properties:{}}}},
+  {type:"function",function:{name:"capture_cad_views",description:"Render views of the active model as images so you can review the geometry.",parameters:{type:"object",properties:{views:{type:"array",items:{type:"string",enum:["isometric","front","back","left","right","top","bottom","trimetric"]},maxItems:4}}}}},
+  {type:"function",function:{name:"observe_document",description:"Look at the open document in one step: feature tree, global variables, volume, bounding box and rendered views. Use it before changing a model you did not build in this conversation, and to review your work.",parameters:{type:"object",properties:{views:{type:"array",items:{type:"string",enum:["isometric","front","back","left","right","top","bottom","trimetric"]},maxItems:4}}}}},
+  {type:"function",function:{name:"search_cad_docs",description:"Search the installed SOLIDWORKS API reference for exact method signatures, parameter order and enum values, e.g. 'FeatureFillet3', 'IModelDocExtension.SelectByID2', 'swEndConditions_e'. Use it before calling any raw API method you are not sure about.",parameters:{type:"object",properties:{query:{type:"string"}},required:["query"]}}},
+  {type:"function",function:{name:"connector_status",description:"Which CAD software is running and which document is active.",parameters:{type:"object",properties:{}}}}
+];
+const LABEL = t => ({execute_in_cad:`Working in ${cadName()}`, capture_cad_views:"Reviewing the model", write_todos:"Updating the plan", ask_user:"Asking you a question", get_cad_state:"Inspecting the model", observe_document:"Reviewing the model", search_cad_docs:`Looking up ${cadName()} documentation`, connector_status:"Checking the CAD connection"}[t] || "Working on your request");
+
+// ---------------- connector ----------------
+async function connector(path, body, ms=330000){
+  const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), ms);
+  try{
+    const r = await fetch(cfg.url.replace(/\/$/,"")+path, {method:body?"POST":"GET", headers:{"X-Connector-Token":cfg.token,"Content-Type":"application/json"}, body:body?JSON.stringify(body):undefined, signal:ctl.signal});
+    return await r.json();
+  }catch(e){ return {ok:false, error:`CAD Connector not reachable at ${cfg.url} (${e.name==="AbortError"?"timed out":e.message}). Start CAD Connector and check the address and token in Settings.`}; }
+  finally{ clearTimeout(t); }
+}
+async function refreshStatus(){
+  const s = await connector("/status", null, 8000);
+  cadInfo = s.ok ? s : null;
+  $("cdot").classList.toggle("on", !!(s.ok && s.cad.length));
+  $("ctext").textContent = !s.ok ? "Connector offline" : s.cad.length ? s.cad.map(c=>c.name).join(", ") : "No CAD open";
+  if(s.ok){ $("wdName").textContent = s.workdir.split(/[\\/]/).pop(); $("wdChip").title = "Work folder: "+s.workdir; }
+  return s;
+}
+
+// ---------------- models ----------------
+async function loadModels(){
+  try{
+    const j = await (await fetch("https://openrouter.ai/api/v1/models")).json();
+    const list = j.data.filter(m=>(m.supported_parameters||[]).includes("tools"));
+    for(const m of list) modelInfo[m.id] = {name:m.name, created:m.created||0, vision:((m.architecture||{}).input_modalities||[]).includes("image")};
+    const newest = re => list.filter(m=>re.test(m.id)).sort((a,b)=>(b.created||0)-(a.created||0))[0];
+    const defs = {low:newest(/^anthropic\/claude.*haiku/), medium:newest(/^anthropic\/claude.*sonnet/), high:newest(/^anthropic\/claude.*sonnet/), max:newest(/^anthropic\/claude.*opus/)};
+    for(const k of ["low","medium","high","max"]) if(!cfg.models[k] || !modelInfo[cfg.models[k]]) cfg.models[k] = (defs[k]||defs.medium||list[0]).id;
+    saveCfg();
+  }catch(e){ for(const k of ["low","medium","high","max"]) cfg.models[k] = cfg.models[k] || "anthropic/claude-sonnet-4.5"; }
+}
+function fillModelSelects(){
+  const ids = Object.keys(modelInfo).sort((a,b)=>modelInfo[a].name.localeCompare(modelInfo[b].name));
+  for(const [k,id] of [["low","mLow"],["medium","mMedium"],["high","mHigh"],["max","mMax"]]){
+    const s = $(id); s.innerHTML = ids.map(m=>`<option value="${esc(m)}">${esc(modelInfo[m].name)}</option>`).join("") || `<option>${esc(cfg.models[k])}</option>`;
+    s.value = cfg.models[k];
+  }
+}
+
+// ---------------- chats ----------------
+function newChat(){ chat = {id:Date.now().toString(36), title:"New chat", messages:[], todos:null}; chats.unshift(chat); persist(); render(); renderChats(); }
+function persist(){
+  const slim = chats.slice(0,40).map(c=>({...c, messages:c.messages.map(m=>Array.isArray(m.content)?{...m, content:m.content.map(p=>p.type==="image_url"?{type:"text",text:"[image]"}:p)}:m)}));
+  LS.set("chats", slim);
+}
+function renderChats(){
+  $("chats").innerHTML = chats.map(c=>`<div class="chat${c===chat?" cur":""}" data-id="${c.id}"><span title="${esc(c.title)}">${esc(c.title)}</span><button data-act="ren" title="Rename">✎</button><button data-act="del" title="Delete">✕</button></div>`).join("");
+}
+$("chats").onclick = e=>{
+  const row = e.target.closest(".chat"); if(!row || running) return;
+  const c = chats.find(x=>x.id===row.dataset.id); const act = e.target.dataset.act;
+  if(act==="del"){ chats = chats.filter(x=>x!==c); if(c===chat){ chats.length? (chat=chats[0]) : newChat(); } persist(); renderChats(); render(); return; }
+  if(act==="ren"){ const t = prompt("Rename conversation", c.title); if(t){ c.title=t.trim()||c.title; persist(); renderChats(); } return; }
+  chat = c; renderChats(); render();
+};
+
+// ---------------- OpenRouter ----------------
+function apiMessages(){
+  let imgSeen = 0; const out = [];
+  for(let i=chat.messages.length-1;i>=0;i--){
+    const m = chat.messages[i]; const c = {role:m.role, content:m.content};
+    if(m.tool_calls) c.tool_calls = m.tool_calls;
+    if(m.tool_call_id) c.tool_call_id = m.tool_call_id;
+    if(m.reasoning_details) c.reasoning_details = m.reasoning_details;
+    if(Array.isArray(m.content)){
+      const imgs = (m._imgs||[]).map(id=>liveImages[id]).filter(Boolean);
+      let parts = m.content.filter(p=>p.type!=="image_url"&&!(p.type==="text"&&p.text==="[image]"));
+      if(imgs.length && imgSeen < 3){ imgSeen++; parts = parts.concat(imgs.map(u=>({type:"image_url", image_url:{url:u}}))); }
+      else if(m._imgs && m._imgs.length) parts.push({type:"text", text:"(images not available any more)"});
+      c.content = parts.length===1 && parts[0].type==="text" ? parts[0].text : parts;
+    }
+    out.unshift(c);
+  }
+  return out;
+}
+async function callModel(){
+  if(cfg.provider==="nvidia") return callNvidia();
+  if(!cfg.key) throw new Error("Add your OpenRouter API key in Settings.");
+  abortCtl = new AbortController();
+  const body = {model:cfg.models[cfg.mode], messages:[{role:"system", content:systemPrompt()}, ...apiMessages()], tools:TOOLS, tool_choice:"auto", max_tokens:16000, reasoning:{effort:EFFORT[cfg.mode]}};
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {method:"POST", signal:abortCtl.signal, headers:{"Authorization":"Bearer "+cfg.key, "Content-Type":"application/json", "X-Title":"CAD Automation"}, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok || j.error) throw new Error((j.error && (j.error.message || JSON.stringify(j.error))) || `OpenRouter HTTP ${r.status}`);
+  if(!j.choices || !j.choices.length) throw new Error("OpenRouter returned no answer.");
+  return j.choices[0].message;
+}
+async function callNvidia(){
+  abortCtl = new AbortController();
+  const payload = {model:cfg.nvModel, messages:[{role:"system", content:systemPrompt()}, ...apiMessages()], tools:TOOLS, tool_choice:"auto", max_tokens:16384, stream:false, reasoning_effort:EFFORT[cfg.mode]};
+  let r, j;
+  for(let attempt=1; attempt<=5; attempt++){
+    try{
+      r = await fetch(cfg.url.replace(/\/$/,"")+"/llm", {method:"POST", signal:abortCtl.signal, headers:{"X-Connector-Token":cfg.token, "Content-Type":"application/json"}, body:JSON.stringify({provider:"nvidia", key:cfg.nvKey, payload})});
+    }catch(e){
+      if(e.name==="AbortError") throw e;
+      throw new Error(`NVIDIA requests go through CAD Connector, which is not reachable at ${cfg.url}. Start CAD Connector and check Settings.`);
+    }
+    j = await r.json().catch(()=>({}));
+    if(r.status!==503 && r.status!==429) break;
+    if(attempt<5){ await new Promise(res=>setTimeout(res, 8000*attempt)); if(!running) throw Object.assign(new Error("stopped"),{name:"AbortError"}); }
+  }
+  if(!r.ok || j.error) throw new Error("NVIDIA: " + ((j.error && (j.error.message || JSON.stringify(j.error))) || j.detail || j.message || `HTTP ${r.status}`) + (r.status===503 ? " (the free endpoint is busy; send again in a moment)" : ""));
+  if(!j.choices || !j.choices.length) throw new Error("NVIDIA returned no answer.");
+  return j.choices[0].message;
+}
+
+// ---------------- tools ----------------
+function waitFor(setter){ return new Promise(res=>{ setter(res); waiters.push(()=>res(null)); }); }
+async function captureViews(tc, views){
+  const s = await connector("/capture", {views}, 100000);
+  if(!s.ok) return s;
+  const ids = s.images.map(im=>{ const id = tc.id+":"+im.view; liveImages[id] = "data:image/png;base64,"+im.png_base64; return id; });
+  tc._shots = ids;
+  const vision = cfg.provider==="nvidia" ? true : (modelInfo[curModel()]||{vision:true}).vision;
+  if(vision) chat.messages.push({role:"user", _capture:true, _imgs:ids, content:[{type:"text", text:"Views of the model: "+views.join(", ")+". Compare them with your design."}]});
+  return {ok:true, views, note: vision ? "images follow in the next message" : "captured, but the selected model cannot see images; check geometry with get_cad_state"};
+}
+async function runTool(tc){
+  let a = {};
+  try{ a = JSON.parse(tc.function.arguments || "{}"); }catch{ return {ok:false, error:"tool arguments were not valid JSON"}; }
+  switch(tc.function.name){
+    case "write_todos":
+      chat.todos = (a.todos||[]).filter(t=>t && typeof t.content==="string").map(t=>({content:t.content, status:["pending","in_progress","completed"].includes(t.status)?t.status:"pending"}));
+      return {ok:true, todos:chat.todos.length};
+    case "ask_user":{
+      const qs = (a.questions||[]).slice(0,4).map(q=>({question:String(q.question||""), options:(q.options||[]).map(String).slice(0,6), multi:!!q.multi_select}));
+      if(!qs.length) return {ok:false, error:"no questions"};
+      const answers = await waitFor(res=>{ question = {id:tc.id, qs, idx:0, picks:qs.map(()=>({sel:[], other:""})), res}; render(); });
+      question = null;
+      if(!answers) return {ok:false, error:"stopped by the user"};
+      if(answers==="skip") return {ok:true, skipped:true, note:"The user skipped; continue on your best assumption."};
+      return {ok:true, answers: qs.map((q,i)=>({question:q.question, answer:[...answers[i].sel, answers[i].other].filter(Boolean).join("; ") || "no answer"}))};
+    }
+    case "connector_status": return await refreshStatus();
+    case "search_cad_docs": return await connector("/docs", {query:String(a.query||"")}, 130000);
+    case "observe_document":{
+      const st = await connector("/state", null, 70000);
+      const cap = await captureViews(tc, (a.views&&a.views.length) ? a.views : ["isometric"]);
+      return {ok: st.ok!==false && cap.ok!==false, state: st, views: cap};
+    }
+    case "get_cad_state": return await connector("/state", null, 70000);
+    case "capture_cad_views": return await captureViews(tc, (a.views&&a.views.length) ? a.views : ["isometric"]);
+    case "execute_in_cad":{
+      if(cfg.policy==="read_only" && !/^\s*(#.*\n|\s)*(print|result\s*=|state|cad\.(features|mass|vars|view)\b)/.test(a.code||""))
+        return {ok:false, error:"Execution policy is Read only: modifying the model is not allowed. Ask the user to switch to Ask first or Always allow."};
+      if(cfg.policy==="ask"){
+        const go = await waitFor(res=>{ approval = {id:tc.id, res}; render(); });
+        approval = null;
+        if(go===null) return {ok:false, error:"stopped by the user"};
+        if(!go) return {ok:false, error:"The user declined this step. Ask what to change."};
+      }
+      render();
+      return await connector("/run", {code:a.code, fresh:!!a.fresh, timeout:300}, 330000);
+    }
+  }
+  return {ok:false, error:"unknown tool"};
+}
+
+// ---------------- agent loop ----------------
+let stoppedMidStep = false;
+async function runTurn(){
+  const turnStart = Date.now()/1000 - 1;
+  stoppedMidStep = false;
+  running = true; render(); await refreshStatus();
+  try{
+    for(let step=0; step<MAX_STEPS && running; step++){
+      const msg = await callModel();
+      if(!running) break;
+      const keep = {role:"assistant", content:msg.content||"", t:Date.now()};
+      if(msg.tool_calls && msg.tool_calls.length) keep.tool_calls = msg.tool_calls.map(c=>({id:c.id, type:"function", function:{name:c.function.name, arguments:c.function.arguments||"{}"}}));
+      if(msg.reasoning_details) keep.reasoning_details = msg.reasoning_details;
+      chat.messages.push(keep); render();
+      if(!keep.tool_calls) break;
+      for(const tc of keep.tool_calls){
+        tc._busy = true; render();
+        const res = running ? await runTool(tc) : {ok:false, error:"stopped by the user"};
+        tc._busy = false;
+        const tm = {role:"tool", tool_call_id:tc.id, content:JSON.stringify(res).slice(0,24000)};
+        const capIdx = chat.messages.findIndex(m=>m._capture && m._imgs && tc._shots && m._imgs[0]===tc._shots[0]);
+        if(capIdx>=0) chat.messages.splice(capIdx, 0, tm); else chat.messages.push(tm);
+        render();
+      }
+    }
+  }catch(e){
+    if(e.name!=="AbortError") chat.messages.push({role:"assistant", content:"**Error:** "+e.message, t:Date.now(), _local:true});
+  }finally{
+    running = false; approval = null; question = null;
+    if(stoppedMidStep) chat.messages.push({role:"assistant", _local:true, t:Date.now(), content:`Stopped while working, so I cannot tell whether the last step was applied in ${cadName()}. Check your model, then send your message again.`});
+    try{
+      const f = await connector("/files", {since:turnStart}, 8000);
+      const files = (f.files||[]).filter(x=>!x.name.startsWith("~$"));
+      const last = [...chat.messages].reverse().find(m=>m.role==="assistant");
+      if(files.length && last) last._files = files.map(x=>({name:x.name, path:x.path, bytes:x.bytes}));
+    }catch{}
+    persist(); render();
+  }
+}
+async function send(){
+  const text = $("input").value.trim();
+  if(running || (!text && !pendingAtts.length)) return;
+  if(!hasKey()){ openSettings(); return; }
+  if(chat.messages.length===0) { chat.title = text.slice(0,60) || "Image request"; renderChats(); }
+  const ids = pendingAtts.map((u,i)=>{ const id = "att"+Date.now()+i; liveImages[id]=u; return id; });
+  chat.messages.push(ids.length ? {role:"user", _imgs:ids, content:[{type:"text", text:text||"See the attached image(s)."}], t:Date.now()} : {role:"user", content:text, t:Date.now()});
+  $("input").value = ""; autosize(); pendingAtts = []; renderAtts();
+  await runTurn();
+}
+function stop(){
+  const busy = chat.messages.some(m=>m.role==="assistant" && (m.tool_calls||[]).some(tc=>tc._busy && tc.function.name==="execute_in_cad"));
+  if(busy && !approval) stoppedMidStep = true;
+  running = false; abortCtl && abortCtl.abort(); waiters.splice(0).forEach(f=>f()); render(); }
+
+// ---------------- rendering ----------------
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function md(src){
+  const blocks = String(src).split(/```/); let html = "";
+  blocks.forEach((b,i)=>{ if(i%2){ html += `<pre>${esc(b.replace(/^[a-z]*\n/,""))}</pre>`; return; }
+    const lines = esc(b).split(/\r?\n/); let list = null;
+    const inl = t => t.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>");
+    const close = () => { if(list){ html += `</${list}>`; list = null; } };
+    for(const l of lines){ let m;
+      if((m=l.match(/^\s*(\d+)[.)]\s+(.*)/))){ if(list!=="ol"){ close(); html+="<ol>"; list="ol"; } html+=`<li>${inl(m[2])}</li>`; }
+      else if((m=l.match(/^\s*[-*•]\s+(.*)/))){ if(list!=="ul"){ close(); html+="<ul>"; list="ul"; } html+=`<li>${inl(m[1])}</li>`; }
+      else if((m=l.match(/^#{1,4}\s+(.*)/))){ close(); html+=`<h4>${inl(m[1])}</h4>`; }
+      else if(!l.trim()) close();
+      else { close(); html+=`<p>${inl(l)}</p>`; }
+    } close(); });
+  return html;
+}
+const ago = t => { if(!t) return ""; const s=(Date.now()-t)/1000; return s<60?"just now":s<3600?Math.floor(s/60)+" minutes ago":new Date(t).toLocaleString([], {hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}); };
+function resultOf(id){ const m = chat.messages.find(x=>x.role==="tool" && x.tool_call_id===id); if(!m) return null; try{ return JSON.parse(m.content); }catch{ return {ok:false, error:m.content}; } }
+
+function itemHTML(tc){
+  let a = {}; try{ a = JSON.parse(tc.function.arguments||"{}"); }catch{}
+  const name = tc.function.name, r = resultOf(tc.id), busy = !r;
+  const failed = r && (r.ok===false || r.error);
+  const mark = busy ? '<span class="pulse"></span>' : failed ? '<span class="bad">✗</span>' : '<span class="ok">✓</span>';
+  let head = esc(LABEL(name)), body = "";
+  if(name==="execute_in_cad"){
+    head = `${esc(LABEL(name))}: <b>${esc(a.purpose||"CAD operation")}</b>`;
+    const out = r ? [r.stdout, r.result!=null?"result = "+r.result:"", r.error?("Error: "+r.error+(r.trace?"\n"+r.trace:"")):""].filter(Boolean).join("\n") || "(no output)" : "";
+    const openCode = approval && approval.id===tc.id;
+    body += `<details data-k="${tc.id}c"${openCode||openIds.has(tc.id+"c")?" open":""}><summary>Code (${(a.code||"").split("\n").length} lines)</summary><pre>${esc(a.code||"")}</pre></details>`;
+    if(out) body += `<pre class="${failed?"err":""}">${esc(out)}</pre>`;
+    if(approval && approval.id===tc.id) body += `<div class="approve"><button class="btn pri" data-ap="run">Run</button><button class="btn" data-ap="skip">Decline</button><button class="btn" data-ap="always">Always allow</button><span class="meta">Review the operation, then run it in ${esc(cadName())}.</span></div>`;
+  }else if(name==="capture_cad_views"){
+    head = `${esc(LABEL(name))}${a.views?": "+esc(a.views.join(", ")):""}`;
+    const cap = chat.messages.find(m=>m._capture && m._imgs && m._imgs[0] && m._imgs[0].startsWith(tc.id+":"));
+    const ids = cap ? cap._imgs : (tc._shots||[]);
+    const imgs = ids.map(id=>liveImages[id]).filter(Boolean);
+    if(imgs.length) body += `<div class="shots">${imgs.map(u=>`<img alt="captured view" src="${u}">`).join("")}</div>`;
+    if(failed) body += `<pre class="err">${esc(r.error||"capture failed")}</pre>`;
+  }else if(name==="get_cad_state" && r){
+    body += `<details data-k="${tc.id}s"${openIds.has(tc.id+"s")?" open":""}><summary>Model state</summary><pre>${esc(JSON.stringify(r,null,1))}</pre></details>`;
+  }else if(name==="write_todos"){
+    head = `${esc(LABEL(name))} (${(a.todos||[]).filter(t=>t.status==="completed").length}/${(a.todos||[]).length})`;
+  }else if(failed){ body += `<pre class="err">${esc(r.error||"")}</pre>`; }
+  return `<div class="it"><div class="h">${mark}<span>${head}</span></div>${body}</div>`;
+}
+function questionHTML(tc){
+  let a = {}; try{ a = JSON.parse(tc.function.arguments||"{}"); }catch{}
+  const r = resultOf(tc.id);
+  if(question && question.id===tc.id){
+    const q = question.qs[question.idx], p = question.picks[question.idx], many = question.qs.length>1;
+    return `<div class="q"><h3>${many?"CAD Automation has a few questions":"CAD Automation has a question"}${many?` <span class="meta">(${question.idx+1}/${question.qs.length})</span>`:""}</h3>
+      <div class="qt">${esc(q.question)}</div>${q.multi?'<div class="meta">Select all that apply.</div>':""}
+      ${q.options.map((o,i)=>`<div class="opt${p.sel.includes(o)?" sel":""}" data-opt="${i}">${p.sel.includes(o)?"●":"○"} <span>${esc(o)}</span></div>`).join("")}
+      <input type="text" id="qOther" placeholder="Other: type your own answer" value="${esc(p.other)}">
+      <div class="nav"><button class="btn" data-q="skip" title="Let the agent continue on its best assumption">Skip</button><span class="grow"></span>${question.idx>0?'<button class="btn" data-q="prev">Previous</button>':""}${question.idx<question.qs.length-1?'<button class="btn pri" data-q="next">Next</button>':`<button class="btn pri" data-q="submit">${many?"Send answers":"Send answer"}</button>`}</div></div>`;
+  }
+  const qs = a.questions||[];
+  const ans = r && r.answers ? r.answers : null;
+  return `<div class="q"><h3>${ans?"Your answers":r&&r.skipped?"Skipped. The agent continued on its best assumption.":"Question"}</h3>${qs.map((q,i)=>`<div class="qt">${esc(q.question)}</div>${ans?`<div class="meta">→ ${esc(ans[i]&&ans[i].answer)}</div>`:""}`).join("")}</div>`;
+}
+function progressHTML(){
+  const t = chat.todos; if(!t || !t.length) return "";
+  const done = t.filter(x=>x.status==="completed").length;
+  return `<section class="prog" aria-label="Task progress"><h3>Task Progress <span>(${done}/${t.length})</span></h3>${t.map(x=>`<div class="row ${x.status}">${x.status==="completed"?SVG.done:x.status==="in_progress"?SVG.run:SVG.todo}<span>${esc(x.content)}</span></div>`).join("")}</section>`;
+}
+function render(){
+  const log = $("log"); const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  if(!chat.messages.length){
+    log.innerHTML = `<div class="empty"><b>What do you want to build?</b>Describe a part or a whole model. I plan it, then model it parametrically in your CAD software.<div class="sug"><button>Make a Taj Mahal model, 200 × 200 mm base</button><button>Design a flange, 120 mm OD, six bolt holes</button><button>Model a 12-tooth spur gear</button><button>Make a simple Thomas the tank engine toy</button></div></div>`;
+    log.querySelectorAll(".sug button").forEach(b=>b.onclick=()=>{ $("input").value=b.textContent; send(); });
+  } else {
+    let html = "", group = [], lastUser = -1;
+    chat.messages.forEach((m,i)=>{ if(m.role==="user" && !m._capture) lastUser = i; });
+    const flush = (active) => {
+      if(!group.length) return;
+      const items = group.map(itemHTML).join(""), asks = "";
+      const last = group[group.length-1];
+      const live = active && running;
+      const label = live ? (approval ? "Waiting for your approval" : question ? "Waiting for your answer…" : LABEL(last.function.name)) : `CAD activity (${group.length} step${group.length>1?"s":""})`;
+      const key = "g"+group[0].id;
+      if(items) html += `<details class="act" data-k="${key}"${live||openIds.has(key)?" open":""}><summary>${SVG.chev}<span class="pulse${live?"":" idle"}"></span><span class="${live?"shimmer":""}">${esc(label)}</span></summary><div class="items">${items}</div></details>`;
+      html += asks; group = [];
+    };
+    chat.messages.forEach((m,i)=>{
+      if(m.role==="user" && !m._capture){
+        flush(false);
+        const text = typeof m.content==="string" ? m.content : (m.content.find(p=>p.type==="text")||{}).text||"";
+        const imgs = (m._imgs||[]).map(id=>liveImages[id]).filter(Boolean);
+        const tools = i===lastUser && !running ? `<div class="tools"><button data-edit="${i}">Edit</button><button data-regen="${i}">Regenerate</button></div>` : "";
+        html += `<div class="u">${imgs.length?`<div class="imgs">${imgs.map(u=>`<img alt="attachment" src="${u}">`).join("")}</div>`:""}<div class="b">${esc(text)}</div><div class="meta">${ago(m.t)}</div>${tools}</div>`;
+      }else if(m.role==="assistant"){
+        if(m.content && m.content.trim()){ flush(false); html += `<article class="a">${md(m.content)}<div class="meta">${ago(m.t)}</div></article>`; }
+        if(m._files && m._files.length){ flush(false); html += `<div class="files"><div class="meta">Files from this reply</div>${m._files.map(f=>`<div class="file" title="${esc(f.path)}">📄 ${esc(f.name)} <span class="meta">${(f.bytes/1024).toFixed(0)} KB · ${esc(f.path)}</span></div>`).join("")}</div>`; }
+        for(const tc of m.tool_calls||[]){ if(tc.function.name==="ask_user"){ flush(false); html += questionHTML(tc); } else group.push(tc); }
+      }
+    });
+    flush(true);
+    if(running && !chat.messages.slice(-1)[0].tool_calls) html += `<details class="act" open><summary>${SVG.chev}<span class="pulse"></span><span class="shimmer">Thinking</span></summary></details>`;
+    html += progressHTML();
+    log.innerHTML = html;
+    if(atBottom || running) log.scrollTop = log.scrollHeight;
+  }
+  $("send").innerHTML = running ? SVG.stop : SVG.send;
+  $("send").title = running ? "Stop" : "Send";
+  $("send").disabled = !running && !$("input").value.trim() && !pendingAtts.length;
+}
+$("log").addEventListener("toggle", e=>{ const k = e.target.dataset && e.target.dataset.k; if(k){ e.target.open ? openIds.add(k) : openIds.delete(k); } }, true);
+$("log").addEventListener("click", e=>{
+  const t = e.target;
+  if(t.tagName==="IMG"){ const z=$("zoom"); z.innerHTML=""; const im=new Image(); im.alt="enlarged view"; im.src=t.src; z.appendChild(im); z.style.display="flex"; return; }
+  const ap = t.dataset.ap;
+  if(ap && approval){ const r = approval.res; if(ap==="always"){ setPolicy("always"); } r(ap!=="skip"); return; }
+  const opt = t.closest("[data-opt]");
+  if(opt && question){ const q = question.qs[question.idx], p = question.picks[question.idx], o = q.options[+opt.dataset.opt];
+    p.sel = q.multi ? (p.sel.includes(o) ? p.sel.filter(x=>x!==o) : [...p.sel, o]) : [o]; render(); return; }
+  const qa = t.dataset.q;
+  if(qa && question){
+    const o = $("qOther"); if(o) question.picks[question.idx].other = o.value.trim();
+    if(qa==="skip") question.res("skip");
+    else if(qa==="prev"){ question.idx--; render(); }
+    else if(qa==="next"){ question.idx++; render(); }
+    else question.res(question.picks);
+    return;
+  }
+  if(t.dataset.edit!=null && !running){ const i=+t.dataset.edit, m=chat.messages[i]; $("input").value = typeof m.content==="string"?m.content:(m.content.find(p=>p.type==="text")||{}).text||""; chat.messages = chat.messages.slice(0,i); chat.todos=null; autosize(); render(); $("input").focus(); return; }
+  if(t.dataset.regen!=null && !running){ const i=+t.dataset.regen; chat.messages = chat.messages.slice(0,i+1); chat.todos=null; runTurn(); }
+});
+
+// ---------------- composer ----------------
+function autosize(){ const t=$("input"); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,240)+"px"; $("send").disabled = !running && !t.value.trim() && !pendingAtts.length; }
+$("input").addEventListener("input", autosize);
+$("input").addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); if(question){ return; } send(); } });
+$("send").onclick = ()=> running ? stop() : send();
+$("attBtn").onclick = ()=> $("file").click();
+const mk = {img:null, strokes:[], cur:null};
+function mkDraw(){
+  const c = $("mkCanvas"), g = c.getContext("2d");
+  g.drawImage(mk.img, 0, 0);
+  g.strokeStyle = "#ff2d2d"; g.lineWidth = Math.max(3, c.width/300); g.lineCap = g.lineJoin = "round";
+  for(const s of mk.strokes.concat(mk.cur ? [mk.cur] : [])){ g.beginPath(); s.forEach(([x,y],i)=> i ? g.lineTo(x,y) : g.moveTo(x,y)); g.stroke(); }
+}
+function mkPos(e){ const c=$("mkCanvas"), r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width, (e.clientY-r.top)*c.height/r.height]; }
+$("mkCanvas").onpointerdown = e=>{ mk.cur=[mkPos(e)]; $("mkCanvas").setPointerCapture(e.pointerId); };
+$("mkCanvas").onpointermove = e=>{ if(mk.cur){ mk.cur.push(mkPos(e)); mkDraw(); } };
+$("mkCanvas").onpointerup = ()=>{ if(mk.cur){ mk.strokes.push(mk.cur); mk.cur=null; mkDraw(); } };
+$("mkUndo").onclick = ()=>{ mk.strokes.pop(); mkDraw(); };
+$("mkClear").onclick = ()=>{ mk.strokes=[]; mkDraw(); };
+$("mkCancel").onclick = ()=> $("markup").close();
+$("mkAdd").onclick = ()=>{ pendingAtts.push($("mkCanvas").toDataURL("image/jpeg", .88)); renderAtts(); autosize(); $("markup").close(); $("input").focus(); };
+$("markBtn").onclick = async ()=>{
+  const s = await connector("/screen", {}, 20000);
+  if(!s.ok){ alert("Could not capture the CAD screen: " + s.error); return; }
+  const img = new Image();
+  img.onload = ()=>{ const c=$("mkCanvas"); c.width=img.width; c.height=img.height; mk.img=img; mk.strokes=[]; mk.cur=null; mkDraw(); $("markup").showModal(); };
+  img.src = "data:image/png;base64," + s.png_base64;
+};
+$("file").onchange = async e=>{ for(const f of [...e.target.files].slice(0,4)) pendingAtts.push(await shrink(f)); e.target.value=""; renderAtts(); autosize(); };
+$("input").addEventListener("paste", async e=>{ const fs=[...(e.clipboardData||{}).files||[]].filter(f=>f.type.startsWith("image/")); if(fs.length){ e.preventDefault(); for(const f of fs) pendingAtts.push(await shrink(f)); renderAtts(); autosize(); } });
+function shrink(file){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const s=Math.min(1,1400/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=img.width*s; c.height=img.height*s; c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(img.src); res(c.toDataURL("image/jpeg",.88)); }; img.onerror=rej; img.src=URL.createObjectURL(file); }); }
+function renderAtts(){ const a=$("atts"); a.hidden=!pendingAtts.length; a.innerHTML=pendingAtts.map((u,i)=>`<div class="att"><img alt="attachment" src="${u}"><button data-rm="${i}" title="Remove">×</button></div>`).join(""); }
+$("atts").onclick = e=>{ const i=e.target.dataset.rm; if(i!=null){ pendingAtts.splice(+i,1); renderAtts(); autosize(); } };
+$("wdChip").onclick = ()=> alert(cadInfo ? "Files are saved in:\n"+cadInfo.workdir : "Connect CAD Connector to see the work folder.");
+$("mode").value = cfg.mode; $("mode").onchange = e=>{ cfg.mode=e.target.value; saveCfg(); };
+function setPolicy(p){ cfg.policy=p; saveCfg(); $("policy").value=p; }
+$("policy").onchange = e=> setPolicy(e.target.value);
+$("newBtn").onclick = ()=>{ if(!running) { if(chat.messages.length) newChat(); } };
+$("sideBtn").onclick = ()=> $("side").classList.toggle("open");
+$("zoom").onclick = ()=> $("zoom").style.display="none";
+
+// ---------------- settings ----------------
+function showProv(){ const nv=$("sProv").value==="nvidia"; $("pNv").hidden=!nv; $("pOr").hidden=nv; }
+$("sProv").onchange = showProv;
+function openSettings(){ $("sProv").value=cfg.provider; $("sNvKey").value=cfg.nvKey; $("sNvModel").value=cfg.nvModel; showProv(); $("sKey").value=cfg.key; $("sUrl").value=cfg.url; $("sTok").value=cfg.token; $("sTest").textContent=""; fillModelSelects(); $("settings").showModal(); }
+$("setBtn").onclick = openSettings; $("cadBadge").onclick = openSettings;
+$("sCancel").onclick = ()=> $("settings").close();
+$("sSave").onclick = ()=>{ cfg.key=$("sKey").value.trim(); cfg.url=$("sUrl").value.trim()||"http://127.0.0.1:8765"; cfg.token=$("sTok").value.trim();
+  cfg.models={low:$("mLow").value, medium:$("mMedium").value, high:$("mHigh").value, max:$("mMax").value};
+  cfg.provider=$("sProv").value; cfg.nvKey=$("sNvKey").value.trim(); cfg.nvModel=$("sNvModel").value.trim()||"moonshotai/kimi-k3.1-pro"; saveCfg(); $("settings").close(); refreshStatus(); };
+$("sCheck").onclick = async()=>{ const keep={url:cfg.url, token:cfg.token}; cfg.url=$("sUrl").value.trim(); cfg.token=$("sTok").value.trim(); const s=await refreshStatus();
+  $("sTest").textContent = s.ok ? "Connected. "+(s.cad.length ? s.cad.map(c=>`${c.name}: ${c.active_document||"no document open"}`).join(", ") : "No CAD software running: open SOLIDWORKS.") : s.error; Object.assign(cfg, keep); };
+
+// ---------------- start ----------------
+chat = chats[0] && !chats[0].messages.length ? chats[0] : null; if(!chat) newChat();
+setPolicy(cfg.policy); renderChats(); render(); autosize();
+loadModels(); refreshStatus(); setInterval(()=>{ if(!running) refreshStatus(); }, 15000);
+refreshStatus().then(()=>{
+  if(!cfg.key && cfg.provider!=="nvidia" && cadInfo && (cadInfo.saved_keys||[]).includes("nvidia")){ cfg.provider="nvidia"; saveCfg(); }
+  if(!hasKey()) openSettings();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "name": "Bracket and base",
+  "parts": [
+    {
+      "id": "base",
+      "name": "Base plate",
+      "kind": "plate",
+      "material": "Aluminum 6061",
+      "params": {
+        "width": 140.0,
+        "depth": 100.0,
+        "height": 60.0,
+        "thickness": 10.0,
+        "radius": 6.0,
+        "hole": 6.0,
+        "margin": 18.0,
+        "bore": 30.0
+      }
+    },
+    {
+      "id": "bracket",
+      "name": "Mounting bracket",
+      "kind": "bracket",
+      "material": "Aluminum 6061",
+      "params": {
+        "width": 100.0,
+        "depth": 70.0,
+        "height": 60.0,
+        "thickness": 8.0,
+        "radius": 4.0,
+        "hole": 6.0,
+        "margin": 14.0,
+        "bore": 30.0
+      }
+    }
+  ],
+  "instances": [
+    {
+      "id": "base_component",
+      "part": "base",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "angle": 0.0,
+      "stack_on": null,
+      "gap": 0.0
+    },
+    {
+      "id": "bracket_component",
+      "part": "bracket",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "angle": 0.0,
+      "stack_on": "base_component",
+      "gap": 0.0
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.log
+test-output/
+.claude/
+.impeccable/
+standalone/connector/build/
+standalone/connector/dist/
+standalone/connector/__pycache__/
+*.exe
+*.pkg
